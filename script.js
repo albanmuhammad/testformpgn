@@ -5,7 +5,7 @@ const SUBMIT_ENDPOINT = "";
 
 // Opsional: redirect ke halaman thank-you setelah submit.
 // Halaman ini yang bisa dipakai sebagai sinyal "form selesai" (Engagement Signal).
-const THANK_YOU_URL = ""; // contoh: "/thank-you.html"
+const THANK_YOU_URL = "thank-you.html"; // halaman terpisah, dipakai sebagai sinyal submit
 
 // ====== ELEMEN ======
 const form = document.getElementById("lead-form");
@@ -99,12 +99,14 @@ form.addEventListener("submit", async (e) => {
       console.log("Demo mode, payload:", payload);
     }
 
-    // TODO (tracking): kirim event "form_submitted" ke Data 360 di sini
-    // (via Web SDK atau lewat backend Anda), sertakan email, phone,
-    // contact_key, dan form_id supaya bisa dipetakan ke DMO Engagement.
+    // Tracking: tidak ada event yang dikirim manual dari sini.
+    // Kunjungan ke thank-you.html (beacon Salesforce) yang menjadi sinyal submit.
 
     if (THANK_YOU_URL) {
-      window.location.href = THANK_YOU_URL;
+      const next = new URL(THANK_YOU_URL, window.location.href);
+      if (payload.contact_key)
+        next.searchParams.set("cid", payload.contact_key);
+      window.location.href = next.toString();
       return;
     }
     form.classList.add("hidden");
