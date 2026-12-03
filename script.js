@@ -44,10 +44,7 @@ const rules = {
 function validateContact() {
   const hasEmail = document.getElementById("email").value.trim() !== "";
   const hasPhone = document.getElementById("phone").value.trim() !== "";
-  const message =
-    hasEmail || hasPhone
-      ? ""
-      : "Isi minimal salah satu: email atau nomor telepon.";
+  const message = hasEmail || hasPhone ? "" : "Isi minimal salah satu: email atau nomor telepon.";
   document.getElementById("contact-error").textContent = message;
   return !message;
 }
@@ -63,6 +60,41 @@ function validateField(id) {
 Object.keys(rules).forEach((id) => {
   document.getElementById(id).addEventListener("blur", () => validateField(id));
 });
+
+// ====== IDENTITAS KE SALESFORCE ======
+// Mengirim identitas orang yang submit ke Data 360 lewat Interactions SDK,
+// supaya kunjungan anonim (cookie) bisa ditautkan ke individu.
+// PENTING: nilai eventType dan nama atribut HARUS cocok dengan skema data stream
+// yang sudah di-deploy (cek Data Streams > External Tracking). Verifikasi dulu,
+// terutama untuk telepon (nama atribut di bawah masih perkiraan).
+async function identifyVisitor(p) {
+  try {
+    const sdk =
+      (typeof window.getSalesforceInteractions === "function" &&
+        window.getSalesforceInteractions()) ||
+      window.SalesforceInteractions;
+    if (!sdk || typeof sdk.sendEvent !== "function") {
+      console.warn("Interactions SDK belum siap, identitas tidak dikirim.");
+      return;
+    }
+
+    if (p.email) {
+      await sdk.sendEvent({
+        user: { attributes: { eventType: "contactPointEmail", emailAddress: p.email } },
+      });
+    }
+    if (p.phone) {
+      await sdk.sendEvent({
+        user: { attributes: { eventType: "contactPointPhone", phoneNumber: p.phone } },
+      });
+    }
+
+    // Beri waktu request terkirim sebelum halaman berpindah.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  } catch (err) {
+    console.warn("Gagal mengirim identitas ke Salesforce:", err);
+  }
+}
 
 // ====== SUBMIT ======
 form.addEventListener("submit", async (e) => {
@@ -99,13 +131,13 @@ form.addEventListener("submit", async (e) => {
       console.log("Demo mode, payload:", payload);
     }
 
-    // Tracking: tidak ada event yang dikirim manual dari sini.
-    // Kunjungan ke thank-you.html (beacon Salesforce) yang menjadi sinyal submit.
+    // Kirim identitas (email/telepon) sebelum pindah halaman.
+    // Kunjungan ke thank-you.html (beacon Salesforce) tetap menjadi sinyal submit.
+    await identifyVisitor(payload);
 
     if (THANK_YOU_URL) {
       const next = new URL(THANK_YOU_URL, window.location.href);
-      if (payload.contact_key)
-        next.searchParams.set("cid", payload.contact_key);
+      if (payload.contact_key) next.searchParams.set("cid", payload.contact_key);
       window.location.href = next.toString();
       return;
     }
