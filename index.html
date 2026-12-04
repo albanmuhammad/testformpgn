@@ -6,26 +6,6 @@
     <title>Form Pendaftaran</title>
     <link rel="stylesheet" href="style.css" />
 
-    <!-- Opt-in tracking tanpa banner (harus berada SEBELUM beacon di bawah) -->
-    <script>
-      document.addEventListener("consentbannerready", () => {
-        const consent = {
-          provider: "Salesforce Marketing Cloud",
-          purpose: "Tracking",
-          status: "Opt In",
-        };
-
-        window
-          .getSalesforceInteractions()
-          .init({
-            consents: [consent],
-          })
-          .then(() => {
-            window.getSalesforceInteractions().initSitemap({ pageTypes: [] });
-          });
-      });
-    </script>
-
     <!-- Salesforce web tracking (kode yang sama juga dipasang di thank-you.html) -->
     <script src="https://cdn.c360a.salesforce.com/beacon/c360a/5574bfb6-2d8f-4582-8978-11ddbc81ead3/scripts/c360a.min.js?wtcp_id=1NDg70000002ijJGAQ"></script>
   </head>
