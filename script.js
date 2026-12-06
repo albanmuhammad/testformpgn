@@ -3,20 +3,16 @@
 // (kosongkan untuk mode demo: data hanya ditampilkan di console).
 const SUBMIT_ENDPOINT = "";
 
-// Opsional: redirect ke halaman thank-you setelah submit.
-// Halaman ini yang bisa dipakai sebagai sinyal "form selesai" (Engagement Signal).
-const THANK_YOU_URL = "thank-you.html"; // halaman terpisah, dipakai sebagai sinyal submit
-
 // ====== ELEMEN ======
 const form = document.getElementById("lead-form");
 const submitBtn = document.getElementById("submit-btn");
 const statusEl = document.getElementById("status");
-const thankYouEl = document.getElementById("thank-you");
 
 // Ambil ID kontak dari link pesan (?cid=...) agar identitasnya sama
 // dengan kontak yang menerima email/WhatsApp.
 const params = new URLSearchParams(window.location.search);
-document.getElementById("contact_key").value = params.get("cid") || "";
+const initialCid = params.get("cid") || "";
+document.getElementById("contact_key").value = initialCid;
 
 // ====== VALIDASI ======
 function normalizePhone(raw) {
@@ -29,7 +25,6 @@ function normalizePhone(raw) {
 
 const rules = {
   name: (v) => (v.trim().length >= 2 ? "" : "Nama minimal 2 karakter."),
-  // Email dan telepon opsional secara terpisah: hanya divalidasi jika diisi.
   email: (v) =>
     v.trim() === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
       ? ""
@@ -99,17 +94,17 @@ form.addEventListener("submit", async (e) => {
       console.log("Demo mode, payload:", payload);
     }
 
-    // Tracking (SDK) tidak ditangani di sini; semuanya lewat sitemap.
+    // Clear / reset isi form setelah submit sukses
+    form.reset();
 
-    if (THANK_YOU_URL) {
-      const next = new URL(THANK_YOU_URL, window.location.href);
-      if (payload.contact_key)
-        next.searchParams.set("cid", payload.contact_key);
-      window.location.href = next.toString();
-      return;
-    }
-    form.classList.add("hidden");
-    thankYouEl.classList.remove("hidden");
+    // Pastikan input hidden tetap memiliki nilainya kembali setelah form.reset()
+    document.getElementById("contact_key").value = initialCid;
+    document.getElementById("form_id").value = "lead-form-01";
+
+    // Tampilkan notifikasi sukses dan kembalikan state tombol
+    statusEl.textContent = "Terima kasih! Data Anda berhasil dikirim.";
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Kirim";
   } catch (err) {
     console.error(err);
     statusEl.textContent = "Gagal mengirim. Silakan coba lagi.";
